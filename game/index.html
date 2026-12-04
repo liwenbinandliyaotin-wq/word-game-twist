@@ -1,1 +1,168 @@
-placeholder
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ladder Words — climb the ladder, one word at a time</title>
+<style>
+  :root {
+    --paper: #fdf6e3;
+    --ink: #2b2118;
+    --accent: #c2571b;
+    --accent-dark: #933d10;
+    --tile: #fff8e6;
+    --tile-edge: #d9c9a3;
+    --good: #2e7d32;
+    --bad: #b3261e;
+    --muted: #7a6a58;
+    --panel: #fffdf6;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; background: var(--paper); color: var(--ink); }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    display: flex; justify-content: center;
+    padding: 24px 16px 40px;
+  }
+  #app { width: 100%; max-width: 760px; }
+  .hidden { display: none !important; }
+  header { text-align: center; margin-bottom: 8px; }
+  h1 { font-size: 44px; margin: 0; letter-spacing: 1px; }
+  h1 .ladder-mark { color: var(--accent); }
+  .tagline { font-style: italic; color: var(--muted); margin: 4px 0 0; font-size: 17px; }
+  .hud {
+    display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;
+    margin: 16px 0 6px; font-size: 18px;
+  }
+  .hud b { font-size: 22px; }
+  .hud .stat { background: var(--panel); border: 2px solid var(--tile-edge); border-radius: 10px; padding: 6px 14px; }
+  #time.time-low { color: var(--bad); }
+  #time-bar-wrap { height: 10px; background: #e8dcc0; border-radius: 6px; overflow: hidden; margin: 4px 0 14px; }
+  #time-bar { height: 100%; width: 100%; background: var(--accent); border-radius: 6px; transition: width 0.2s linear; }
+  #time-bar.time-bar-low { background: var(--bad); }
+  .panel { background: var(--panel); border: 2px solid var(--tile-edge); border-radius: 14px; padding: 20px 22px; }
+  .panel h2 { margin: 0 0 10px; font-size: 26px; }
+  .panel p { font-size: 17px; line-height: 1.5; margin: 8px 0; }
+  .rules { font-size: 17px; line-height: 1.65; margin: 10px 0; padding-left: 22px; }
+  .rules li { margin: 6px 0; }
+  .rules b { color: var(--accent-dark); }
+  .twist {
+    background: #fdeeda; border-left: 6px solid var(--accent);
+    padding: 10px 14px; border-radius: 0 10px 10px 0; font-size: 17px; line-height: 1.5;
+  }
+  .big-button {
+    display: block; margin: 18px auto 4px; padding: 12px 42px;
+    font-family: inherit; font-size: 22px; font-weight: bold; color: #fff;
+    background: var(--accent); border: none; border-radius: 12px; cursor: pointer;
+  }
+  .big-button:hover { background: var(--accent-dark); }
+  .hint { text-align: center; color: var(--muted); font-size: 15px; margin: 6px 0 0; }
+  #rack { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 10px 0 14px; }
+  .tile {
+    width: 56px; height: 64px; display: flex; align-items: center; justify-content: center;
+    font-size: 34px; font-weight: bold; background: var(--tile);
+    border: 2px solid var(--tile-edge); border-bottom-width: 5px; border-radius: 10px;
+  }
+  #ladder { display: flex; gap: 8px; justify-content: center; margin: 0 0 14px; }
+  .rung {
+    width: 40px; height: 40px; display: flex; align-items: center; justify-content: center;
+    font-size: 19px; font-weight: bold; border-radius: 50%;
+    border: 2px solid var(--tile-edge); background: var(--panel); color: var(--muted);
+  }
+  .rung-done { background: var(--good); border-color: var(--good); color: #fff; }
+  .rung-next { background: var(--accent); border-color: var(--accent-dark); color: #fff; transform: scale(1.15); }
+  .ladder-label { text-align: center; color: var(--muted); font-size: 15px; margin: 0 0 6px; }
+  .entry-row { display: flex; gap: 10px; justify-content: center; margin: 6px 0 10px; }
+  #word-input {
+    flex: 1; max-width: 340px; padding: 12px 14px; font-family: inherit; font-size: 22px;
+    text-transform: uppercase; letter-spacing: 2px; text-align: center;
+    border: 2px solid var(--tile-edge); border-radius: 10px; background: #fff;
+  }
+  #word-input:focus { outline: 3px solid var(--accent); border-color: var(--accent); }
+  .small-button {
+    padding: 10px 20px; font-family: inherit; font-size: 18px; font-weight: bold;
+    background: var(--ink); color: #fff; border: none; border-radius: 10px; cursor: pointer;
+  }
+  .small-button:hover { background: #000; }
+  .ghost-button {
+    padding: 8px 16px; font-family: inherit; font-size: 15px;
+    background: transparent; color: var(--muted); border: 2px solid var(--tile-edge);
+    border-radius: 10px; cursor: pointer;
+  }
+  .ghost-button:hover { color: var(--ink); border-color: var(--ink); }
+  #feedback { min-height: 26px; text-align: center; font-size: 18px; margin: 4px 0 10px; }
+  .feedback-bad { color: var(--bad); font-weight: bold; }
+  #played-words { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; min-height: 34px; }
+  .word-chip {
+    background: #e6f2e6; border: 2px solid var(--good); color: var(--good);
+    border-radius: 20px; padding: 4px 12px; font-size: 16px; font-weight: bold;
+  }
+  .word-hint { color: var(--muted); font-style: italic; font-size: 16px; }
+  .strikes-row { text-align: center; font-size: 16px; color: var(--muted); margin-top: 12px; }
+  #strikes { letter-spacing: 4px; font-size: 20px; color: var(--good); }
+  #strikes.strikes-bad { color: var(--bad); }
+  .controls-row { display: flex; justify-content: center; margin-top: 14px; }
+  #end-score { font-size: 64px; font-weight: bold; color: var(--accent); line-height: 1; }
+  .end-stats { text-align: center; font-size: 19px; margin: 10px 0; }
+  #end-words { text-align: center; font-size: 17px; color: var(--muted); line-height: 1.6; }
+  /* Read aloud, never shown: the status line screen readers announce. */
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>LADDER <span class="ladder-mark">WORDS</span></h1>
+    <p class="tagline">Climb the ladder, one word at a time.</p>
+  </header>
+
+  <div class="hud" id="hud">
+    <span class="stat">Score <b id="score">0</b></span>
+    <span class="stat">Best <b id="best">0</b></span>
+    <span class="stat">Time <b id="time">1:30</b></span>
+    <span class="stat">Ladders <b id="ladders">0</b></span>
+  </div>
+  <div id="time-bar-wrap"><div id="time-bar"></div></div>
+
+  <section id="screen-title" class="panel">
+    <h2>How to play</h2>
+    <p>You get <b>7 letters</b>, <b>90 seconds</b> and <b>3 strikes</b>. Climb the ladder:</p>
+    <ol class="rules">
+      <li>Spell a <b>3-letter</b> word from the rack, using each letter at most as often as it appears.</li>
+      <li>Each next word must be <b>exactly one letter longer</b> than the last: 3 → 4 → 5 → 6 → 7.</li>
+      <li>Finish the <b>7-letter</b> rung and the ladder is complete: <b>+50 points, +15 seconds</b>, fresh letters, and the ladder starts again at 3.</li>
+      <li>A word that is not in the list, cannot be spelled from the rack, or is the wrong length costs a <b>strike</b>. Three strikes ends the game.</li>
+    </ol>
+    <p class="twist"><b>The twist:</b> you cannot just play your longest word first — every word must grow the ladder by exactly one letter, so a great rack forces you to plan the whole climb before you type. Longer words score more, and rare letters (J, Q, X, Z) pay extra.</p>
+    <p><b>Controls:</b> type a word, press <b>Enter</b> to play it. <b>Space</b> starts, <b>P</b> pauses. Mouse players can use the buttons below.</p>
+    <button id="start-button" class="big-button" type="button">▶ Start climbing</button>
+    <p class="hint">Best played with a keyboard. No install, no network — the word list lives in the game.</p>
+  </section>
+
+  <section id="screen-play" class="panel hidden">
+    <div id="rack" aria-label="Letter rack"></div>
+    <p class="ladder-label">The ladder — next rung glows orange</p>
+    <div id="ladder" aria-label="Ladder rungs"></div>
+    <div class="entry-row">
+      <input id="word-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="7" aria-label="Your word">
+      <button id="submit-button" class="small-button" type="button">Play ↵</button>
+    </div>
+    <p id="feedback" class="feedback" role="status"></p>
+    <div id="played-words" aria-label="Words played"></div>
+    <p class="strikes-row">Strikes: <span id="strikes">···</span> &nbsp;·&nbsp; three strikes ends the game</p>
+    <div class="controls-row"><button id="pause-button" class="ghost-button" type="button">Pause (P)</button></div>
+  </section>
+
+  <section id="screen-over" class="panel hidden">
+    <h2 id="end-title">Game over</h2>
+    <p class="end-stats">Score <span id="end-score">0</span> &nbsp;·&nbsp; Best <span id="end-best">0</span></p>
+    <p id="end-reason"></p>
+    <p id="end-words"></p>
+    <button id="again-button" class="big-button" type="button">↻ Play again</button>
+    <p class="hint">Press Space to climb again.</p>
+  </section>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
